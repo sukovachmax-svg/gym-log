@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>Тренировки — журнал</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#151a22; --muted:#9aa4b2; --text:#e8edf3;
+      --line:#222a36; --btn:#232c3a; --btn2:#1b2431; --accent:#3ddc97;
+      --todo:#3a4456; --done:#ff5c5c; --active:#3ddc97;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --r:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:linear-gradient(180deg,#0b0d12 0%, #0f1115 100%);
+      color:var(--text);
+    }
+    button, input, select { font: inherit; }
+    .app{max-width:980px; margin:0 auto; padding:12px 12px 90px;}
+    .topbar{
+      position:sticky; top:0; z-index:10;
+      background:rgba(15,17,21,.86); backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+      padding:10px 0 8px;
+    }
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+    .row.space{justify-content:space-between}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap;}
+    .tab{
+      border:1px solid var(--line);
+      background:var(--btn2);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:999px;
+      cursor:pointer;
+      display:flex; gap:8px; align-items:center;
+    }
+    .tab small{color:var(--muted)}
+    .tab.active{border-color:rgba(61,220,151,.55); box-shadow:0 0 0 2px rgba(61,220,151,.10) inset;}
+    .tab.active .dot{background:var(--active)}
+    .dot{width:10px; height:10px; border-radius:999px; background:var(--todo)}
+    .pill{
+      border:1px solid var(--line);
+      background:var(--card);
+      padding:8px 10px;
+      border-radius:999px;
+      color:var(--muted);
+      display:flex; gap:8px; align-items:center;
+    }
+    .pill b{color:var(--text); font-weight:600}
+    .btn{
+      border:1px solid var(--line);
+      background:var(--btn);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      box-shadow:0 4px 18px rgba(0,0,0,.20);
+    }
+    .btn.small{padding:7px 10px; border-radius:10px; font-size:14px}
+    .btn.ghost{background:transparent}
+    .btn.good{border-color:rgba(61,220,151,.45)}
+    .btn.bad{border-color:rgba(255,92,92,.45)}
+    .btn:active{transform:translateY(1px)}
+    .seg{
+      display:flex; gap:8px; flex-wrap:wrap;
+      padding:10px 0 0;
+    }
+    .seg .btn{background:var(--btn2)}
+    .seg .btn.on{background:var(--btn); border-color:rgba(61,220,151,.35)}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      padding:12px;
+    }
+    .section{margin-top:12px}
+    .h1{font-size:16px; margin:0; font-weight:700}
+    .sub{color:var(--muted); font-size:13px; line-height:1.35}
+    .grid2{display:grid; grid-template-columns: 1fr; gap:10px;}
+    @media (min-width:840px){ .grid2{grid-template-columns: 1fr 1fr;} }
+    input[type="text"], input[type="number"], select{
+      width:100%;
+      padding:10px 10px;
+      background:#0f141c;
+      border:1px solid var(--line);
+      border-radius:12px;
+      color:var(--text);
+      outline:none;
+    }
+    input[type="number"]{appearance:textfield}
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+
+    .list{display:flex; flex-direction:column; gap:10px;}
+    .ex{
+      border:1px solid var(--line);
+      background:#101621;
+      border-radius:var(--r);
+      padding:10px;
+      transition: .12s ease;
+    }
+    .ex.todo{box-shadow:none}
+    .ex.active{border-color:rgba(61,220,151,.45); box-shadow:0 0 0 2px rgba(61,220,151,.10) inset;}
+    .ex.done{border-color:rgba(255,92,92,.35)}
+    .exhead{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      cursor:pointer;
+    }
+    .namewrap{display:flex; gap:10px; align-items:center; min-width:0}
+    .badge{
+      width:12px; height:12px; border-radius:999px; background:var(--todo);
+      flex:0 0 auto;
+    }
+    .ex.active .badge{background:var(--active)}
+    .ex.done .badge{background:var(--done)}
+    .exname{
+      font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .summary{
+      color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      max-width:46vw;
+    }
+    @media (min-width:840px){ .summary{max-width:520px} }
+
+    .actions{display:flex; gap:8px; align-items:center; flex:0 0 auto;}
+    .mini{font-size:12px; color:var(--muted)}
+    .sets{
+      margin-top:10px;
+      display:none;
+      border-top:1px dashed rgba(154,164,178,.25);
+      padding-top:10px;
+    }
+    .ex.active .sets{display:block;}
+    .table{
+      display:grid;
+      grid-template-columns: 40px 1fr 1fr;
+      gap:8px;
+      align-items:center;
+    }
+    .th{color:var(--muted); font-size:12px}
+    .cell{display:flex; align-items:center; gap:8px}
+    .k{color:var(--muted); font-size:12px}
+    .smallinp input{padding:9px 10px; border-radius:12px}
+    .footerbar{
+      position:fixed; left:0; right:0; bottom:0;
+      background:rgba(15,17,21,.90); backdrop-filter: blur(10px);
+      border-top:1px solid var(--line);
+      padding:10px 12px;
+    }
+    .footerbar .inner{max-width:980px; margin:0 auto; display:flex; gap:10px; align-items:center; justify-content:space-between;}
+    .toast{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom:76px; z-index:999;
+      background:#0c1220;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:999px;
+      box-shadow:var(--shadow);
+      display:none;
+      max-width:92vw;
+    }
+    .toast.on{display:block;}
+    .modalback{
+      position:fixed; inset:0; background:rgba(0,0,0,.55);
+      display:none; z-index:1000;
+      align-items:flex-end;
+      padding:14px;
+    }
+    .modalback.on{display:flex;}
+    .modal{
+      width:100%; max-width:980px; margin:0 auto;
+      background:var(--card); border:1px solid var(--line);
+      border-radius:20px; box-shadow:var(--shadow);
+      padding:12px;
+    }
+    .hr{height:1px; background:var(--line); margin:10px 0}
+    .muted{color:var(--muted)}
+    .tiny{font-size:12px; color:var(--muted)}
+    .flex{display:flex; gap:10px; align-items:center}
+    .wrap{flex-wrap:wrap}
+    .right{margin-left:auto}
+    .danger{color:var(--done)}
+    .good{color:var(--active)}
+    .nowrap{white-space:nowrap}
+    .linkish{color:#b7c7ff; text-decoration:underline; cursor:pointer}
+    .kbd{
+      font-size:12px; color:var(--muted);
+      padding:2px 8px; border:1px solid var(--line); border-radius:999px;
+      background:#0f141c;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="row space">
+      <div class="tabs" id="dayTabs"></div>
+      <div class="row">
+        <div class="pill" id="lastInfo">Последний раз: <b>—</b></div>
+      </div>
+    </div>
+
+    <div class="seg">
+      <button class="btn small on" id="viewWorkout">Зал</button>
+      <button class="btn small" id="viewPlan">План</button>
+      <button class="btn small" id="viewHistory">История</button>
+      <span class="right"></span>
+      <button class="btn small ghost" id="btnExport">Экспорт</button>
+      <button class="btn small ghost" id="btnImport">Импорт</button>
+    </div>
+  </div>
+
+  <div class="section" id="workoutScreen"></div>
+  <div class="section" id="planScreen" style="display:none"></div>
+  <div class="section" id="historyScreen" style="display:none"></div>
+</div>
+
+<div class="footerbar">
+  <div class="inner">
+    <div class="tiny" id="statusLine">Готово.</div>
+    <div class="row">
+      <button class="btn small good" id="btnStart">Начать тренировку</button>
+      <button class="btn small" id="btnFocusActive">К активному</button>
+      <button class="btn small ghost" id="btnBackupHelp">Как добавить на экран</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modalback" id="modalBack" role="dialog" aria-modal="true">
+  <div class="modal" id="modal">
+    <div class="row space">
+      <div>
+        <div class="h1" id="modalTitle">Окно</div>
+        <div class="sub" id="modalText"></div>
+      </div>
+      <button class="btn small ghost" id="modalClose">Закрыть</button>
+    </div>
+    <div class="hr"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LS_KEY = 'gymlog_v1';
+
+  const $ = (id) => document.getElementById(id);
+
+  const todayISO = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  };
+
+  const normName = (s) => (s || '').trim().replace(/\s+/g,' ').toLowerCase();
+
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  const toast = (msg) => {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(() => t.classList.remove('on'), 1400);
+  };
+
+  const modal = {
+    open(title, text, bodyHTML) {
+      $('modalTitle').textContent = title;
+      $('modalText').textContent = text || '';
+      $('modalBody').innerHTML = bodyHTML || '';
+      $('modalBack').classList.add('on');
+    },
+    close() { $('modalBack').classList.remove('on'); }
+  };
+  $('modalClose').onclick = modal.close;
+  $('modalBack').addEventListener('click', (e) => { if (e.target === $('modalBack')) modal.close(); });
+
+  const defaultState = () => ({
+    settings: {
+      daysCount: 3,
+      dayTitles: ['I день','II день','III день','IV день','V день'],
+      lastStartedDayIndex: 0,
+      unit: 'кг'
+    },
+    plan: {
+      days: [
+        { exercises: [] },
+        { exercises: [] },
+        { exercises: [] },
+        { exercises: [] },
+        { exercises: [] },
+      ]
+    },
+    workouts: [
+      // { date:'YYYY-MM-DD', dayIndex:0, dayTitleSnapshot:'I день', activeKey:'bench press', doneKeys:[], items: { [key]: {name:'Жим', sets:[{w:60,r:10}...], order:0 } } }
+    ]
+  });
+
+  const load = () => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return defaultState();
+      const s = JSON.parse(raw);
+
+      // мягкая миграция / страховка
+      if (!s.settings || !s.plan || !Array.isArray(s.workouts)) return defaultState();
+      if (!Array.isArray(s.plan.days) || s.plan.days.length !== 5) s.plan.days = defaultState().plan.days;
+      if (!Array.isArray(s.settings.dayTitles) || s.settings.dayTitles.length !== 5) s.settings.dayTitles = defaultState().settings.dayTitles;
+
+      return s;
+    } catch {
+      return defaultState();
+    }
+  };
+
+  const save = () => {
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  };
+
+  let state = load();
+
+  let ui = {
+    selectedDayIndex: Math.min(Math.max(state.settings.lastStartedDayIndex || 0, 0), 4),
+    view: 'workout', // workout | plan | history
+    workoutDate: todayISO()
+  };
+
+  const getDayTitle = (i) => (state.settings.dayTitles[i] || `День ${i+1}`).trim() || `День ${i+1}`;
+
+  const activeWorkout = () => state.workouts.find(w => w.date === ui.workoutDate) || null;
+
+  const setView = (v) => {
+    ui.view = v;
+    $('workoutScreen').style.display = (v === 'workout') ? '' : 'none';
+    $('planScreen').style.display    = (v === 'plan') ? '' : 'none';
+    $('historyScreen').style.display = (v === 'history') ? '' : 'none';
+
+    $('viewWorkout').classList.toggle('on', v === 'workout');
+    $('viewPlan').classList.toggle('on', v === 'plan');
+    $('viewHistory').classList.toggle('on', v === 'history');
+
+    renderAll();
+  };
+
+  $('viewWorkout').onclick = () => setView('workout');
+  $('viewPlan').onclick = () => setView('plan');
+  $('viewHistory').onclick = () => setView('history');
+
+  const updateLastInfo = () => {
+    const idx = state.settings.lastStartedDayIndex;
+    if (idx === null || idx === undefined) {
+      $('lastInfo').innerHTML = `Последний раз: <b>—</b>`;
+      return;
+    }
+    const title = getDayTitle(idx);
+    const w = state.workouts
+      .filter(x => x.dayIndex === idx)
+      .sort((a,b) => b.date.localeCompare(a.date))[0];
+    const d = w ? w.date : '—';
+    $('lastInfo').innerHTML = `Последний раз: <b>${title}</b> <small class="muted">(${d})</small>`;
+  };
+
+  const renderTabs = () => {
+    const n = state.settings.daysCount;
+    const wrap = $('dayTabs');
+    wrap.innerHTML = '';
+    for (let i=0; i<n; i++){
+      const btn = document.createElement('button');
+      btn.className = 'tab' + (i === ui.selectedDayIndex ? ' active' : '');
+      btn.innerHTML = `<span class="dot"></span><span><b>${getDayTitle(i)}</b></span>`;
+      btn.onclick = () => {
+        ui.selectedDayIndex = i;
+        renderAll();
+      };
+      wrap.appendChild(btn);
+    }
+    updateLastInfo();
+  };
+
+  const setStatusLine = (txt) => $('statusLine').textContent = txt;
+
+  // ---- История упражнения: последняя запись по нормализованному названию (Вариант 1B)
+  const lastEntryForExerciseKey = (key, beforeDateInclusive = null) => {
+    // возвращает последнюю тренировку, где есть заполненные данные для этого упражнения
+    const ws = [...state.workouts].sort((a,b) => b.date.localeCompare(a.date));
+    for (const w of ws) {
+      if (beforeDateInclusive && w.date > beforeDateInclusive) continue;
+      const it = w.items?.[key];
+      if (!it) continue;
+      // если есть хоть одно число
+      const has = (it.sets || []).some(s => (s && (s.w !== null && s.w !== '' && !Number.isNaN(Number(s.w))) ) || (s && (s.r !== null && s.r !== '' && !Number.isNaN(Number(s.r)))));
+      if (has) return { workout: w, item: it };
+      return { workout: w, item: it }; // даже если пусто — всё равно последняя
+    }
+    return null;
+  };
+
+  const buildSetsFromLast = (key) => {
+    const last = lastEntryForExerciseKey(key, null);
+    const sets = Array.from({length:5}, (_,i)=>({w:'',r:''}));
+    if (!last || !last.item || !Array.isArray(last.item.sets)) return sets;
+    for (let i=0; i<5; i++){
+      const s = last.item.sets[i] || {};
+      sets[i] = { w: (s.w ?? ''), r: (s.r ?? '') };
+    }
+    return sets;
+  };
+
+  const ensurePlanDay = (i) => {
+    if (!state.plan.days[i]) state.plan.days[i] = { exercises: [] };
+    if (!Array.isArray(state.plan.days[i].exercises)) state.plan.days[i].exercises = [];
+    return state.plan.days[i];
+  };
+
+  const planExercises = (dayIndex) => {
+    const d = ensurePlanDay(dayIndex);
+    // {id,name,order} порядок храним как индекс массива; order не нужен, но оставим на будущее
+    return d.exercises;
+  };
+
+  const workoutForDate = (date) => state.workouts.find(w => w.date === date) || null;
+
+  const startWorkoutForSelectedDay = () => {
+    const date = todayISO();
+    ui.workoutDate = date;
+
+    const existing = workoutForDate(date);
+    if (existing) {
+      // 2A: одна тренировка в день — просто откроем существующую
+      ui.selectedDayIndex = existing.dayIndex;
+      toast(`На сегодня уже есть тренировка (${existing.dayTitleSnapshot}). Открыл её.`);
+      state.settings.lastStartedDayIndex = existing.dayIndex;
+      save();
+      setView('workout');
+      renderAll();
+      return;
+    }
+
+    const dayIndex = ui.selectedDayIndex;
+    const titleSnap = getDayTitle(dayIndex);
+
+    const exList = planExercises(dayIndex);
+    const items = {};
+    exList.forEach((ex, idx) => {
+      const key = normName(ex.name);
+      if (!key) return;
+      items[key] = {
+        name: ex.name.trim(),
+        sets: buildSetsFromLast(key), // сразу подтянуть последний раз
+        order: idx
+      };
+    });
+
+    const w = {
+      date,
+      dayIndex,
+      dayTitleSnapshot: titleSnap,
+      activeKey: null,
+      doneKeys: [],
+      items
+    };
+    state.workouts.push(w);
+
+    state.settings.lastStartedDayIndex = dayIndex;
+    save();
+    toast(`Тренировка начата: ${titleSnap} (${date})`);
+    setView('workout');
+    renderAll();
+  };
+
+  $('btnStart').onclick = startWorkoutForSelectedDay;
+
+  $('btnFocusActive').onclick = () => {
+    const w = activeWorkout();
+    if (!w || !w.activeKey) { toast('Нет активного упражнения'); return; }
+    const el = document.querySelector(`[data-exkey="${CSS.escape(w.activeKey)}"]`);
+    if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+
+  $('btnBackupHelp').onclick = () => {
+    modal.open(
+      'Добавить как приложение',
+      'Самый простой вариант — открыть файл в браузере на телефоне и добавить на главный экран.',
+      `
+      <div class="card">
+        <div class="sub">
+          <b>iPhone (Safari):</b> Поделиться → <span class="kbd">На экран «Домой»</span><br><br>
+          <b>Android (Chrome):</b> Меню ⋮ → <span class="kbd">Добавить на главный экран</span><br><br>
+          Данные хранятся в браузере (офлайн). Для переноса используйте <b>Экспорт/Импорт</b>.
+        </div>
+      </div>
+      `
+    );
+  };
+
+  // ---- Экран ЗАЛ
+  const renderWorkout = () => {
+    const w = activeWorkout();
+    const dayTitle = getDayTitle(ui.selectedDayIndex);
+    const date = ui.workoutDate;
+
+    // если на сегодня уже есть тренировка другого дня — покажем баннер
+    let banner = '';
+    if (w && w.dayIndex !== ui.selectedDayIndex) {
+      banner = `
+        <div class="card">
+          <div class="sub">
+            На <b>${w.date}</b> уже есть тренировка: <b>${w.dayTitleSnapshot}</b>. (По правилу: 1 тренировка в день.)<br>
+            Сейчас открыт именно этот день.
+          </div>
+        </div>
+      `;
+    }
+
+    if (!w) {
+      $('workoutScreen').innerHTML = `
+        ${banner}
+        <div class="card">
+          <p class="h1">Зал</p>
+          <p class="sub">
+            Нажми <b>«Начать тренировку»</b>. Поля сразу подтянутся значениями <b>последнего раза</b> по каждому упражнению.
+          </p>
+          <div class="hr"></div>
+          <div class="sub">
+            Выбранный день: <b>${dayTitle}</b><br>
+            Сегодня: <b>${date}</b>
+          </div>
+        </div>
+      `;
+      setStatusLine('Нет тренировки на сегодня. Нажми «Начать тренировку».');
+      return;
+    }
+
+    // список упражнений на основе плана дня снимком? Мы храним внутри тренировки items.
+    const keys = Object.keys(w.items || {});
+    // сортировка по order (порядок по плану на момент старта)
+    keys.sort((a,b) => (w.items[a].order ?? 0) - (w.items[b].order ?? 0));
+
+    const activeKey = w.activeKey;
+    const doneSet = new Set(w.doneKeys || []);
+
+    const makeSummary = (it) => {
+      const parts = (it.sets || []).map(s => {
+        const wv = (s.w === '' || s.w === null || s.w === undefined) ? '' : s.w;
+        const rv = (s.r === '' || s.r === null || s.r === undefined) ? '' : s.r;
+        if (wv === '' && rv === '') return '';
+        if (wv !== '' && rv !== '') return `${wv}×${rv}`;
+        if (wv !== '') return `${wv}×—`;
+        return `—×${rv}`;
+      }).filter(Boolean);
+      return parts.length ? parts.join(' / ') : 'пусто';
+    };
+
+    const listHTML = keys.length ? keys.map((key) => {
+      const it = w.items[key];
+      const cls = (activeKey === key) ? 'active' : (doneSet.has(key) ? 'done' : 'todo');
+      const summary = makeSummary(it);
+
+      const setsRows = Array.from({length:5}, (_,i) => {
+        const s = (it.sets || [])[i] || {w:'', r:''};
+        return `
+          <div class="k">#${i+1}</div>
+          <div class="smallinp"><input inputmode="decimal" type="number" step="0.5" placeholder="вес" value="${escapeHTML(s.w)}"
+               data-act="setW" data-ex="${escapeHTML(key)}" data-i="${i}"></div>
+          <div class="smallinp"><input inputmode="numeric" type="number" step="1" placeholder="повт." value="${escapeHTML(s.r)}"
+               data-act="setR" data-ex="${escapeHTML(key)}" data-i="${i}"></div>
+        `;
+      }).join('');
+
+      return `
+        <div class="ex ${cls}" data-exkey="${escapeHTML(key)}">
+          <div class="exhead" data-act="pickExercise" data-ex="${escapeHTML(key)}">
+            <div class="namewrap">
+              <div class="badge"></div>
+              <div style="min-width:0">
+                <div class="exname">${escapeHTML(it.name)}</div>
+                <div class="summary">${escapeHTML(summary)}</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn small ghost" data-act="showExHistory" data-ex="${escapeHTML(key)}">История</button>
+            </div>
+          </div>
+
+          <div class="sets">
+            <div class="table">
+              <div class="th"></div>
+              <div class="th">Вес (${state.settings.unit})</div>
+              <div class="th">Повторы</div>
+              ${setsRows}
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <button class="btn small" data-act="prefillLast" data-ex="${escapeHTML(key)}">Подставить прошлый раз</button>
+              <span class="mini">Цвет: серый → зелёный (делаю сейчас) → красный (перешёл дальше). Можно вернуться.</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') : `
+      <div class="card">
+        <div class="sub">
+          В плане этого дня пока нет упражнений. Перейди во вкладку <b>План</b> и добавь до 10 упражнений.
+        </div>
+      </div>
+    `;
+
+    $('workoutScreen').innerHTML = `
+      ${banner}
+      <div class="card">
+        <div class="row space">
+          <div>
+            <div class="h1">Сегодня: ${w.date} — <span class="good">${escapeHTML(w.dayTitleSnapshot)}</span></div>
+            <div class="sub">“Прошлый раз” берётся по упражнению вообще (не важно, в каком дне оно было).</div>
+          </div>
+          <div class="row">
+            <button class="btn small ghost" id="btnOpenTodayAsHistory">Открыть как историю</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="list">${listHTML}</div>
+      </div>
+    `;
+
+    $('btnOpenTodayAsHistory')?.addEventListener('click', () => openWorkoutDetails(w.date));
+
+    setStatusLine(w.activeKey ? `Активное упражнение: ${w.items[w.activeKey]?.name || '—'}` : 'Выбери упражнение (оно станет зелёным).');
+  };
+
+  // ---- Экран ПЛАН
+  const renderPlan = () => {
+    const n = state.settings.daysCount;
+
+    const dayControls = `
+      <div class="card">
+        <div class="row space">
+          <div>
+            <div class="h1">План</div>
+            <div class="sub">Дни 2–5. В каждом дне до 10 упражнений. Можно менять порядок и копировать из других дней.</div>
+          </div>
+          <div class="flex wrap">
+            <div style="min-width:160px">
+              <div class="tiny">Кол-во дней</div>
+              <select id="daysCountSel">
+                ${[2,3,4,5].map(x => `<option ${x===n?'selected':''} value="${x}">${x}</option>`).join('')}
+              </select>
+            </div>
+            <div style="min-width:160px">
+              <div class="tiny">Ед. веса</div>
+              <select id="unitSel">
+                ${['кг','lb'].map(u => `<option ${u===state.settings.unit?'selected':''} value="${u}">${u}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const dayBlocks = Array.from({length:n}, (_,i) => {
+      const title = getDayTitle(i);
+      const exs = planExercises(i);
+
+      const exRows = exs.map((ex, idx) => `
+        <div class="ex todo" style="padding:10px">
+          <div class="row space">
+            <div style="flex:1; min-width:220px">
+              <input type="text" value="${escapeHTML(ex.name)}" placeholder="Название упражнения"
+                data-act="planRenameEx" data-day="${i}" data-idx="${idx}">
+            </div>
+            <div class="row">
+              <button class="btn small" data-act="planMoveUp" data-day="${i}" data-idx="${idx}">↑</button>
+              <button class="btn small" data-act="planMoveDown" data-day="${i}" data-idx="${idx}">↓</button>
+              <button class="btn small bad" data-act="planDelEx" data-day="${i}" data-idx="${idx}">Удалить</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const canAdd = exs.length < 10;
+
+      return `
+        <div class="card">
+          <div class="row space">
+            <div style="flex:1; min-width:220px">
+              <div class="tiny">Название дня</div>
+              <input type="text" value="${escapeHTML(title)}" placeholder="Напр.: I день / Ноги / 2026-01-13"
+                data-act="setDayTitle" data-day="${i}">
+            </div>
+            <div class="row">
+              <button class="btn small" data-act="copyFromDay" data-day="${i}">Копировать из дня…</button>
+              <button class="btn small good" data-act="addExercise" data-day="${i}" ${canAdd?'':'disabled'}>+ Упражнение</button>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <div class="sub">Упражнений: <b>${exs.length}</b> / 10</div>
+          <div class="section list">${exRows || `<div class="sub muted">Пока пусто. Добавь упражнения.</div>`}</div>
+        </div>
+      `;
+    }).join('');
+
+    $('planScreen').innerHTML = `
+      ${dayControls}
+      <div class="section grid2">
+        ${dayBlocks}
+      </div>
+    `;
+
+    $('daysCountSel').onchange = (e) => {
+      state.settings.daysCount = Number(e.target.value);
+      ui.selectedDayIndex = Math.min(ui.selectedDayIndex, state.settings.daysCount-1);
+      save();
+      renderAll();
+      toast('Сохранено');
+    };
+
+    $('unitSel').onchange = (e) => {
+      state.settings.unit = e.target.value;
+      save();
+      renderAll();
+      toast('Сохранено');
+    };
+  };
+
+  // ---- Экран ИСТОРИЯ
+  const renderHistory = () => {
+    const exKeys = collectExerciseKeys();
+
+    const html = `
+      <div class="card">
+        <div class="row space">
+          <div>
+            <div class="h1">История</div>
+            <div class="sub">По упражнениям и по датам. “Прошлый раз” в зале подтягивается по упражнению вообще.</div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="grid2">
+          <div class="card" style="padding:12px">
+            <div class="h1">По упражнению</div>
+            <div class="sub">Нажми упражнение → увидишь даты и подходы.</div>
+            <div class="hr"></div>
+            <input id="histSearch" type="text" placeholder="Поиск упражнения…">
+            <div class="section" id="histExList"></div>
+          </div>
+
+          <div class="card" style="padding:12px">
+            <div class="h1">По тренировкам</div>
+            <div class="sub">Нажми дату → полный просмотр дня.</div>
+            <div class="hr"></div>
+            <div id="histWorkoutList"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    $('historyScreen').innerHTML = html;
+
+    const renderExList = (q) => {
+      const qq = normName(q);
+      const list = exKeys
+        .filter(k => {
+          const nm = displayNameForKey(k);
+          return !qq || normName(nm).includes(qq);
+        })
+        .slice(0, 60)
+        .map(k => {
+          const nm = displayNameForKey(k);
+          const last = lastEntryForExerciseKey(k, null);
+          const d = last ? last.workout.date : '—';
+          return `<button class="tab" style="justify-content:space-between; width:100%" data-act="openExHist" data-ex="${escapeHTML(k)}">
+            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${escapeHTML(nm)}</span>
+            <small>посл.: ${d}</small>
+          </button>`;
+        }).join('');
+      $('histExList').innerHTML = `<div class="list">${list || `<div class="sub muted">Ничего не найдено.</div>`}</div>`;
+    };
+
+    $('histSearch').addEventListener('input', (e) => renderExList(e.target.value));
+    renderExList('');
+
+    const ws = [...state.workouts].sort((a,b)=>b.date.localeCompare(a.date));
+    const wList = ws.map(w => `
+      <button class="tab" style="justify-content:space-between; width:100%" data-act="openWorkout" data-date="${escapeHTML(w.date)}">
+        <span><b>${w.date}</b> <small class="muted">— ${escapeHTML(w.dayTitleSnapshot)}</small></span>
+        <small>${Object.keys(w.items||{}).length} упр.</small>
+      </button>
+    `).join('');
+    $('histWorkoutList').innerHTML = `<div class="list">${wList || `<div class="sub muted">История пока пустая.</div>`}</div>`;
+  };
+
+  const displayNameForKey = (key) => {
+    // берём самое свежее имя из истории, иначе сам key
+    const last = lastEntryForExerciseKey(key, null);
+    if (last && last.item && last.item.name) return last.item.name;
+    return key;
+  };
+
+  const collectExerciseKeys = () => {
+    const set = new Set();
+    for (const w of state.workouts) {
+      for (const k of Object.keys(w.items || {})) set.add(k);
+    }
+    return [...set].sort((a,b)=>displayNameForKey(a).localeCompare(displayNameForKey(b), 'ru'));
+  };
+
+  // ---- Детальные окна истории
+  const openExerciseHistory = (key) => {
+    const rows = [];
+    const ws = [...state.workouts].sort((a,b)=>b.date.localeCompare(a.date));
+    for (const w of ws) {
+      const it = w.items?.[key];
+      if (!it) continue;
+      const s = (it.sets || []).map(x => {
+        const ww = (x.w ?? '');
+        const rr = (x.r ?? '');
+        if (ww === '' && rr === '') return '';
+        if (ww !== '' && rr !== '') return `${ww}×${rr}`;
+        if (ww !== '') return `${ww}×—`;
+        return `—×${rr}`;
+      }).filter(Boolean).join(' / ');
+      rows.push(`
+        <div class="ex todo" style="padding:10px">
+          <div class="row space">
+            <div><b class="nowrap">${w.date}</b> <span class="muted">— ${escapeHTML(w.dayTitleSnapshot)}</span></div>
+            <button class="btn small ghost" data-act="openWorkout" data-date="${escapeHTML(w.date)}">Открыть день</button>
+          </div>
+          <div class="sub" style="margin-top:6px">${escapeHTML(s || 'пусто')}</div>
+        </div>
+      `);
+    }
+
+    modal.open(
+      displayNameForKey(key),
+      'История по датам (показывает подходы как массив).',
+      `<div class="list">${rows.join('') || `<div class="sub muted">Записей пока нет.</div>`}</div>`
+    );
+  };
+
+  const openWorkoutDetails = (date) => {
+    const w = workoutForDate(date);
+    if (!w) { toast('Не найдено'); return; }
+    const keys = Object.keys(w.items || {}).sort((a,b)=>(w.items[a].order??0)-(w.items[b].order??0));
+
+    const blocks = keys.map(k => {
+      const it = w.items[k];
+      const s = (it.sets||[]).map((x,i)=>{
+        const ww = (x.w ?? '');
+        const rr = (x.r ?? '');
+        return `<div class="tiny">#${i+1}: <b>${escapeHTML(ww || '—')}</b> × <b>${escapeHTML(rr || '—')}</b></div>`;
+      }).join('');
+      return `
+        <div class="ex todo" style="padding:10px">
+          <div class="row space">
+            <div><b>${escapeHTML(it.name)}</b></div>
+            <button class="btn small ghost" data-act="openExHist" data-ex="${escapeHTML(k)}">История упр.</button>
+          </div>
+          <div class="hr"></div>
+          <div class="grid2" style="grid-template-columns:1fr 1fr">${s}</div>
+        </div>
+      `;
+    }).join('');
+
+    modal.open(
+      `${w.date} — ${w.dayTitleSnapshot}`,
+      'Просмотр тренировки (только чтение).',
+      `<div class="list">${blocks || `<div class="sub muted">Пусто.</div>`}</div>`
+    );
+  };
+
+  // ---- Делегирование событий
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.getAttribute('data-act');
+
+    if (act === 'pickExercise') {
+      const key = el.getAttribute('data-ex');
+      const w = activeWorkout();
+      if (!w || !w.items?.[key]) return;
+
+      const prev = w.activeKey;
+      if (prev && prev !== key) {
+        // при переключении предыдущее становится "done"
+        if (!w.doneKeys.includes(prev)) w.doneKeys.push(prev);
+      }
+      w.activeKey = key;
+
+      // если возвращаемся к уже done — просто делаем active, done остаётся done
+      save();
+      renderAll();
+      return;
+    }
+
+    if (act === 'showExHistory' || act === 'openExHist') {
+      const key = el.getAttribute('data-ex');
+      openExerciseHistory(key);
+      return;
+    }
+
+    if (act === 'openWorkout') {
+      const date = el.getAttribute('data-date');
+      openWorkoutDetails(date);
+      return;
+    }
+
+    // План: добавление/копирование/порядок
+    if (act === 'addExercise') {
+      const day = Number(el.getAttribute('data-day'));
+      const exs = planExercises(day);
+      if (exs.length >= 10) { toast('Максимум 10 упражнений'); return; }
+      exs.push({ id: uid(), name: '' });
+      save();
+      renderAll();
+      // фокус на последнее поле
+      setTimeout(() => {
+        const inputs = document.querySelectorAll(`[data-act="planRenameEx"][data-day="${day}"]`);
+        if (inputs.length) inputs[inputs.length-1].focus();
+      }, 60);
+      return;
+    }
+
+    if (act === 'planDelEx') {
+      const day = Number(el.getAttribute('data-day'));
+      const idx = Number(el.getAttribute('data-idx'));
+      planExercises(day).splice(idx,1);
+      save(); renderAll(); toast('Удалено');
+      return;
+    }
+    if (act === 'planMoveUp') {
+      const day = Number(el.getAttribute('data-day'));
+      const idx = Number(el.getAttribute('data-idx'));
+      const exs = planExercises(day);
+      if (idx <= 0) return;
+      [exs[idx-1], exs[idx]] = [exs[idx], exs[idx-1]];
+      save(); renderAll();
+      return;
+    }
+    if (act === 'planMoveDown') {
+      const day = Number(el.getAttribute('data-day'));
+      const idx = Number(el.getAttribute('data-idx'));
+      const exs = planExercises(day);
+      if (idx >= exs.length-1) return;
+      [exs[idx+1], exs[idx]] = [exs[idx], exs[idx+1]];
+      save(); renderAll();
+      return;
+    }
+
+    if (act === 'copyFromDay') {
+      const targetDay = Number(el.getAttribute('data-day'));
+      const n = state.settings.daysCount;
+      const options = Array.from({length:n},(_,i)=>i).filter(i=>i!==targetDay);
+
+      const optHTML = options.map(i => `<option value="${i}">${escapeHTML(getDayTitle(i))}</option>`).join('');
+      const body = `
+        <div class="card">
+          <div class="tiny">Источник</div>
+          <select id="copySrcSel">${optHTML}</select>
+          <div class="hr"></div>
+          <div id="copyList" class="list"></div>
+          <div class="hr"></div>
+          <div class="row space">
+            <div class="tiny">Скопируется как новые упражнения (история всё равно найдётся по названию).</div>
+            <button class="btn small good" id="copyDo">Скопировать</button>
+          </div>
+        </div>
+      `;
+      modal.open('Копировать упражнения', 'Выбери день-источник и отметь упражнения.', body);
+
+      const renderCopyList = () => {
+        const src = Number(document.getElementById('copySrcSel').value);
+        const srcEx = planExercises(src);
+        const html = srcEx.map((x,idx)=>`
+          <label class="tab" style="width:100%; justify-content:space-between">
+            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${escapeHTML(x.name || '(без названия)')}</span>
+            <input type="checkbox" data-copy-idx="${idx}">
+          </label>
+        `).join('');
+        document.getElementById('copyList').innerHTML = html || `<div class="sub muted">В источнике пусто.</div>`;
+      };
+
+      document.getElementById('copySrcSel').onchange = renderCopyList;
+      renderCopyList();
+
+      document.getElementById('copyDo').onclick = () => {
+        const src = Number(document.getElementById('copySrcSel').value);
+        const srcEx = planExercises(src);
+        const checks = [...document.querySelectorAll('#copyList input[type="checkbox"]')].filter(c=>c.checked);
+        if (!checks.length) { toast('Ничего не выбрано'); return; }
+
+        const tgt = planExercises(targetDay);
+        const space = 10 - tgt.length;
+        if (space <= 0) { toast('В этом дне уже 10 упражнений'); return; }
+
+        const toCopyIdx = checks.map(c=>Number(c.getAttribute('data-copy-idx'))).slice(0, space);
+        toCopyIdx.forEach(i => {
+          const nm = (srcEx[i]?.name || '').trim();
+          if (!nm) return;
+          tgt.push({ id: uid(), name: nm });
+        });
+
+        save();
+        modal.close();
+        renderAll();
+        toast('Скопировано');
+      };
+
+      return;
+    }
+
+    if (act === 'prefillLast') {
+      const key = el.getAttribute('data-ex');
+      const w = activeWorkout();
+      if (!w || !w.items?.[key]) return;
+      w.items[key].sets = buildSetsFromLast(key);
+      save(); renderAll(); toast('Подставлено');
+      return;
+    }
+  });
+
+  // input handlers (вес/повторы + редактирование плана)
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    const act = el.getAttribute('data-act');
+    if (!act) return;
+
+    if (act === 'setW' || act === 'setR') {
+      const key = el.getAttribute('data-ex');
+      const i = Number(el.getAttribute('data-i'));
+      const w = activeWorkout();
+      if (!w || !w.items?.[key]) return;
+      const it = w.items[key];
+      if (!Array.isArray(it.sets)) it.sets = Array.from({length:5},()=>({w:'',r:''}));
+      const v = el.value;
+      if (act === 'setW') it.sets[i].w = v;
+      else it.sets[i].r = v;
+      save();
+      setStatusLine('Сохранено (авто).');
+      return;
+    }
+
+    if (act === 'setDayTitle') {
+      const day = Number(el.getAttribute('data-day'));
+      state.settings.dayTitles[day] = el.value;
+      save();
+      renderTabs();
+      updateLastInfo();
+      return;
+    }
+
+    if (act === 'planRenameEx') {
+      const day = Number(el.getAttribute('data-day'));
+      const idx = Number(el.getAttribute('data-idx'));
+      const exs = planExercises(day);
+      if (!exs[idx]) return;
+      exs[idx].name = el.value;
+      save();
+      return;
+    }
+  });
+
+  // ---- Экспорт/Импорт
+  $('btnExport').onclick = () => {
+    const data = JSON.stringify(state, null, 2);
+    modal.open('Экспорт', 'Скопируй JSON и сохрани (например, в заметки/облако).', `
+      <div class="card">
+        <textarea id="expTa" style="width:100%; height:300px; background:#0f141c; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:10px">${escapeHTML(data)}</textarea>
+        <div class="hr"></div>
+        <div class="row space">
+          <div class="tiny">Совет: делай экспорт иногда, чтобы не потерять историю.</div>
+          <button class="btn small" id="expCopy">Скопировать</button>
+        </div>
+      </div>
+    `);
+    setTimeout(() => {
+      $('expCopy').onclick = async () => {
+        const ta = $('expTa');
+        ta.select();
+        try { await navigator.clipboard.writeText(ta.value); toast('Скопировано'); }
+        catch { toast('Не удалось скопировать — выдели и скопируй вручную'); }
+      };
+    }, 0);
+  };
+
+  $('btnImport').onclick = () => {
+    modal.open('Импорт', 'Вставь JSON, чтобы восстановить данные. Это перезапишет текущие данные.', `
+      <div class="card">
+        <textarea id="impTa" placeholder="Вставь сюда JSON..." style="width:100%; height:260px; background:#0f141c; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:10px"></textarea>
+        <div class="hr"></div>
+        <div class="row space">
+          <div class="tiny danger"><b>Внимание:</b> текущие данные будут заменены.</div>
+          <button class="btn small good" id="impDo">Импортировать</button>
+        </div>
+      </div>
+    `);
+    setTimeout(() => {
+      $('impDo').onclick = () => {
+        try {
+          const txt = $('impTa').value.trim();
+          const obj = JSON.parse(txt);
+          // минимальная валидация
+          if (!obj || !obj.settings || !obj.plan || !Array.isArray(obj.workouts)) throw new Error('bad');
+          state = obj;
+          save();
+          modal.close();
+          toast('Импортировано');
+          ui.selectedDayIndex = Math.min(Math.max(state.settings.lastStartedDayIndex || 0,0), state.settings.daysCount-1);
+          renderAll();
+        } catch {
+          toast('Ошибка JSON');
+        }
+      };
+    }, 0);
+  };
+
+  // ---- helpers
+  function escapeHTML(s){
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  // ---- render all
+  const renderAll = () => {
+    renderTabs();
+
+    if (ui.view === 'workout') renderWorkout();
+    if (ui.view === 'plan') renderPlan();
+    if (ui.view === 'history') renderHistory();
+
+    // обработка кликов внутри модалки (делегирование)
+    // уже глобально через document click
+  };
+
+  // стартовые значения: выбранный день = последний
+  ui.selectedDayIndex = Math.min(Math.max(state.settings.lastStartedDayIndex || 0, 0), state.settings.daysCount-1);
+  ui.workoutDate = todayISO();
+
+  renderAll();
+
+  // маленький бонус: если в плане выбранного дня нет упражнений, подсказка
+  const w = activeWorkout();
+  if (!w) {
+    const exs = planExercises(ui.selectedDayIndex);
+    if (!exs.length) setStatusLine('Добавь упражнения в Плане → потом “Начать тренировку”.');
+  }
+
+})();
+</script>
+</body>
+</html>
